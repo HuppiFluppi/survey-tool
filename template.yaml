@@ -7,7 +7,7 @@ title: "Template Survey"
 # description: String (required)
 # Description of the survey
 description: > # '>' means to continue the description on the next line. The quotation marks (") are then omitted. Alternatively, you can also write all on one line. 
-  This survey configurations is a template.
+  This survey configuration is a template.
   It's purpose is to help you get started.
   All options are explained and you can get an understanding of what is possible
 
@@ -69,10 +69,11 @@ image: 'examples/images/mountains.png'
 # content: list (required)
 # The different questions/information to show on this page
 content:
-  # All questions have 3 fields in common:
+  # All questions have 4 fields in common:
+  # * title: String (required). Question/Headline to show to the user
   # * type: String (required). Specify the type of question. one of [data, choice, text, rating, likert, datetime, information, slider]
   # * required: Boolean (default: true). If true, the user must answer this question
-  # * title: String (required). Question/Headline to show to the user
+  # * conditional: CondtionalSettings (optional). If given, control conditional display of element
   # Configuration specific to each question type is specified in the 'config' area
 
   # Data questions are simple text questions which cannot be scored. You usually ask for things like name or email
@@ -129,7 +130,7 @@ content:
       score: 5 # Int (optional). Points to award for this question. Used in quiz mode
       correct_answer: "Any" # String (optional). Correct answer to the question. Used in quiz mode
       correct_answer_pattern: '.*berry' # String (optional). Regex pattern to match the correct answer against. Used in quiz mode. Ignored if 'correct_answer' present.
-      correct_answer_list: # list of correct answers. Ignored if 'correct_answer' or 'correct_answer_pattern' present. Used in quiz mode.
+      correct_answer_list: # list of correct answers (optional). Ignored if 'correct_answer' or 'correct_answer_pattern' present. Used in quiz mode.
         - "Chocolate" # String (required). Correct answer to the question.
         - "Strawberry"
         - "Any"
