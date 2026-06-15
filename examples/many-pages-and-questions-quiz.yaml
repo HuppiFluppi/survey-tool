@@ -115,28 +115,28 @@ content:
     required: false
     conditional:
       key: animal
-      value: ["Dog"]
+      values: ["Dog"]
     title: "How much do you like dogs?"
 
   - type: rating
     required: false
     conditional:
       key: animal
-      value: ["Cat"]
+      values: ["Cat"]
     title: "How much do you like cats?"
 
   - type: rating
     required: false
     conditional:
       key: animal
-      value: ["Horse"]
+      values: ["Horse"]
     title: "How much do you like horses?"
 
 ---
 title: "Dog Page"
 conditional:
   key: animal
-  value: ["Dog"]
+  values: ["Dog"]
 content:
   - type: data
     required: false
@@ -253,7 +253,7 @@ content:
 title: "Cat page"
 conditional:
   key: animal
-  value: ["Cat"]
+  values: ["Cat"]
 content:
   - type: data
     required: false
@@ -370,7 +370,7 @@ content:
 title: "Horse page"
 conditional:
   key: animal
-  value: ["Horse"]
+  values: ["Horse"]
 content:
   - type: data
     required: false

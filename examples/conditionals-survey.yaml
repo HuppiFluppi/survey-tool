@@ -50,7 +50,7 @@ content:
 title: "Kotlin Page"
 conditional:
   key: pLang
-  value:
+  values:
     - "Kotlin"
 content:
   # Rating questions are asking for a 1-5 rating. They cannot be scored
@@ -75,7 +75,7 @@ content:
     required: true
     conditional:
       key: kotlinExperience
-      value:
+      values:
         - "Yes"
     title: "How long have you been coding in Kotlin?"
 
@@ -84,7 +84,7 @@ content:
 title: "Rust Page"
 conditional:
   key: pLang
-  value:
+  values:
     - "Rust"
 content:
   # Rating questions are asking for a 1-5 rating. They cannot be scored
@@ -109,7 +109,7 @@ content:
     required: true
     conditional:
       key: rustExperience
-      value:
+      values:
         - "Yes"
     title: "How long have you been coding in Rust?"
 
@@ -118,7 +118,7 @@ content:
 title: "Python Page"
 conditional:
   key: pLang
-  value:
+  values:
     - "Python"
 content:
   # Rating questions are asking for a 1-5 rating. They cannot be scored
@@ -143,7 +143,7 @@ content:
     required: true
     conditional:
       key: pythonExperience
-      value:
+      values:
         - "Yes"
     title: "How long have you been coding in Python?"
 
@@ -168,6 +168,6 @@ content:
     required: true
     conditional:
       key: learn
-      value:
+      values:
         - "Other"
     title: "Please specify how"
