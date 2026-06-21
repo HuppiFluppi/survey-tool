@@ -4,7 +4,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
-import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
+import androidx.compose.ui.test.v2.runComposeUiTest
+import com.jsoizo.kotlincsv.csvReader
+import com.jsoizo.kotlincsv.reader.readFromFile
+import com.jsoizo.kotlincsv.reader.withHeader
 import com.zinkel.survey.ui.SurveyApp
 import com.zinkel.survey.ui.SurveyLoadModel
 import com.zinkel.survey.ui.SurveyLoadUiState.Loaded
@@ -27,7 +30,7 @@ import surveytool.composeapp.generated.resources.finish
 import surveytool.composeapp.generated.resources.take_quiz
 import java.io.File
 import java.nio.file.Files
-import java.util.Locale
+import java.util.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -151,7 +154,7 @@ class SystemTest {
             assertTrue(summaryFile.exists(), "Summary CSV file should exist")
 
             // Verify data file contents
-            val dataRows = csvReader { autoRenameDuplicateHeaders = true; skipEmptyLine = true }.readAllWithHeader(dataFile)
+            val dataRows = csvReader { skipEmptyLine = true }.readFromFile(dataFile) { it.withHeader(autoRenameDuplicateHeaders = true).toList() }
             assertEquals(1, dataRows.size, "Should have one data row")
             assertEquals("1", dataRows[0]["#"])
             assertEquals("QUIZ", dataRows[0]["Survey Type"])
@@ -167,7 +170,7 @@ class SystemTest {
             assertTrue(dataRows[0][likertTitle]!!.matches(likertRegex))
 
             // Verify summary file contents
-            val summaryRows = csvReader { skipEmptyLine = true }.readAllWithHeader(summaryFile)
+            val summaryRows = csvReader { skipEmptyLine = true }.readFromFile(summaryFile) { it.withHeader().toList() }
             assertEquals(1, summaryRows.size)
             assertEquals("1", summaryRows[0]["Submitted Count"])
             assertEquals("QUIZ", summaryRows[0]["Survey Type"])

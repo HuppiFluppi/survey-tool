@@ -1,9 +1,16 @@
 package com.zinkel.survey.data
 
-import com.github.doyaaaaaken.kotlincsv.dsl.csvReader
-import com.github.doyaaaaaken.kotlincsv.dsl.csvWriter
+import com.jsoizo.kotlincsv.csvReader
+import com.jsoizo.kotlincsv.csvWriter
+import com.jsoizo.kotlincsv.reader.readFromFile
+import com.jsoizo.kotlincsv.reader.withHeader
+import com.jsoizo.kotlincsv.writer.write
+import com.jsoizo.kotlincsv.writer.writeToFile
 import com.zinkel.survey.config.SurveyType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
 import java.time.ZonedDateTime
 
 object CSVAccess : SurveyDataAccess {
@@ -18,11 +25,18 @@ object CSVAccess : SurveyDataAccess {
         val outputFile = File(file.parent, file.name + ".csv")
         val writeHeader = !outputFile.exists() || outputFile.length() == 0L
 
-        csvWriter().openAsync(outputFile, append = true) {
-            if (writeHeader) { //add header row
-                writeRow(generateHeaderRow(questionIDandTitles, instance, hasConditionals))
+        withContext(Dispatchers.IO) {
+            FileOutputStream(outputFile, true).use { stream ->
+                csvWriter().write(
+                    buildList {
+                        if (writeHeader) { //add header row
+                            add(generateHeaderRow(questionIDandTitles, instance, hasConditionals))
+                        }
+                        add(generateDataRow(instance, hasConditionals, totalPages, questionIDandTitles.size, questionIDandTitles))
+                    },
+                    stream
+                )
             }
-            writeRow(generateDataRow(instance, hasConditionals, totalPages, questionIDandTitles.size, questionIDandTitles))
         }
     }
 
@@ -47,16 +61,16 @@ object CSVAccess : SurveyDataAccess {
         totalPages: Int,
         totalQuestions: Int,
         questionIDandTitles: List<Pair<String, String>>,
-    ): List<Any?> {
+    ): List<String> {
         val answers = instance.getAllAnswers().associateBy { it.question.id }
 
         return buildList {
-            add(instance.instanceId)
-            add(instance.startTime)
-            add(instance.endTime)
-            add(instance.type)
+            add(instance.instanceId.toString())
+            add(instance.startTime.toString())
+            add(instance.endTime?.toString() ?: "")
+            add(instance.type.toString())
             if (instance.type == SurveyType.QUIZ) add(sanitizeCSV(instance.user))
-            if (instance.type == SurveyType.QUIZ) add(instance.score)
+            if (instance.type == SurveyType.QUIZ) add(instance.score?.toString() ?: "")
             if (hasConditionals) {
                 add("${instance.amountOfPages}/$totalPages")
                 add("${instance.amountOfQuestions}/$totalQuestions")
@@ -65,7 +79,7 @@ object CSVAccess : SurveyDataAccess {
                 when (val data = answers[entry.first]) {
                     null -> add("")
                     // Specialization when the slider only has one value (not a range)
-                    is SliderSurveyContentData if data.answer != null && data.answer?.second == null -> add(data.answer?.first)
+                    is SliderSurveyContentData if data.answer != null && data.answer?.second == null -> add(data.answer?.first?.toString() ?: "")
                     // Specialization when there is only one choice
                     is ChoiceSurveyContentData if !data.question.multiple && data.answer?.size == 1 -> add(sanitizeCSV(data.answer?.first()))
                     else -> add(sanitizeCSV(data.answer))
@@ -75,9 +89,9 @@ object CSVAccess : SurveyDataAccess {
     }
 
     // sanitize CSV data to prevent formula injection
-    private fun sanitizeCSV(value: Any?): Any? {
-        if (value == null) return null
-        if (value !is String) return value
+    private fun sanitizeCSV(value: Any?): String {
+        if (value == null) return ""
+        if (value !is String) return value.toString()
 
         val trimmed = value.trim()
         if (trimmed.isEmpty()) return trimmed
@@ -95,39 +109,39 @@ object CSVAccess : SurveyDataAccess {
     override suspend fun saveSurveySummary(file: File, summary: SurveySummary) {
         val outputFile = File(file.parent, file.name + ".csv")
 
-        csvWriter().openAsync(outputFile, append = false) {
-            // header row
-            writeRow(
+        withContext(Dispatchers.IO) {
+            csvWriter().writeToFile(
                 buildList {
-                    add("Survey Title")
-                    add("Survey Type")
-                    add("Page Count")
-                    add("Question Count")
-                    add("Submitted Count")
-                    add("First Submit Time")
-                    add("Last Submit Time")
-                    if (summary.type == SurveyType.QUIZ) {
-                        add("Min Score")
-                        add("Max Score")
-                    }
-                }
-            )
-
-            // summary row
-            writeRow(
-                buildList {
-                    add(summary.title)
-                    add(summary.type)
-                    add(summary.pageCount)
-                    add(summary.questionCount)
-                    add(summary.submittedCount)
-                    add(summary.firstSubmittedTime)
-                    add(summary.lastSubmittedTime)
-                    if (summary.type == SurveyType.QUIZ) {
-                        add(summary.minScore)
-                        add(summary.maxScore)
-                    }
-                }
+                    // header row
+                    add(buildList {
+                        add("Survey Title")
+                        add("Survey Type")
+                        add("Page Count")
+                        add("Question Count")
+                        add("Submitted Count")
+                        add("First Submit Time")
+                        add("Last Submit Time")
+                        if (summary.type == SurveyType.QUIZ) {
+                            add("Min Score")
+                            add("Max Score")
+                        }
+                    })
+                    // summary row
+                    add(buildList {
+                        add(summary.title)
+                        add(summary.type.toString())
+                        add(summary.pageCount.toString())
+                        add(summary.questionCount.toString())
+                        add(summary.submittedCount.toString())
+                        add(summary.firstSubmittedTime?.toString() ?: "")
+                        add(summary.lastSubmittedTime?.toString() ?: "")
+                        if (summary.type == SurveyType.QUIZ) {
+                            add(summary.minScore?.toString() ?: "")
+                            add(summary.maxScore?.toString() ?: "")
+                        }
+                    })
+                },
+                outputFile
             )
         }
     }
@@ -136,24 +150,29 @@ object CSVAccess : SurveyDataAccess {
         val inputFile = File(file.parent, file.name + ".csv")
         if (!inputFile.exists()) return emptyList()
 
-        val instances = csvReader { autoRenameDuplicateHeaders = true; skipEmptyLine = true }.openAsync(inputFile) {
-            readAllWithHeaderAsSequence().mapNotNull { row ->
-                try {
-                    SurveyInstance(
-                        instanceId = row["#"]?.toIntOrNull() ?: throw IllegalArgumentException("Survey data file malformed (no # or wrong format)"),
-                        startTime = row["Start Time"]?.let { ZonedDateTime.parse(it) }
-                            ?: throw IllegalArgumentException("Survey data file malformed (no startTime or wrong format)"),
-                        endTime = row["End Time"]?.let { ZonedDateTime.parse(it) },
-                        type = SurveyType.valueOf(row["Survey Type"]?.uppercase() ?: throw IllegalArgumentException("Survey data file malformed (no type)")),
-                        score = row["Score"]?.toIntOrNull(),
-                        user = row["User"]
-                    )
-                } catch (e: Exception) {
-                    println("Error loading survey data: ${e.message}")
-                    null
-                }
-            }.toList()
+        val instances = withContext(Dispatchers.IO) {
+            csvReader { skipEmptyLine = true }.readFromFile(inputFile) { seq ->
+                seq.withHeader(autoRenameDuplicateHeaders = true).mapNotNull { row ->
+                    try {
+                        SurveyInstance(
+                            instanceId = row["#"]?.toIntOrNull() ?: throw IllegalArgumentException("Survey data file malformed (no # or wrong format)"),
+                            startTime = row["Start Time"]?.let { ZonedDateTime.parse(it) }
+                                ?: throw IllegalArgumentException("Survey data file malformed (no startTime or wrong format)"),
+                            endTime = row["End Time"]?.let { ZonedDateTime.parse(it) },
+                            type = SurveyType.valueOf(
+                                row["Survey Type"]?.uppercase() ?: throw IllegalArgumentException("Survey data file malformed (no type)")
+                            ),
+                            score = row["Score"]?.toIntOrNull(),
+                            user = row["User"]
+                        )
+                    } catch (e: Exception) {
+                        println("Error loading survey data: ${e.message}")
+                        null
+                    }
+                }.toList()
+            }
         }
+
         return instances
     }
 }

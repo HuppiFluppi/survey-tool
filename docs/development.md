@@ -31,12 +31,12 @@ Survey Tool is a Kotlin Multiplatform desktop application. It provides a declara
 
 ### Tech Stack
 
-- **Language**: Kotlin 2.3
+- **Language**: Kotlin 2.4
 - **JVM Target**: Java 25
 - **Build System**: Gradle 9.0+ (Kotlin DSL)
-- **UI Framework**: Compose Multiplatform 1.10.0
+- **UI Framework**: Compose Multiplatform 1.11
 - **Configuration**: YAML (SnakeYAML Engine 3.0)
-- **Data Export**: CSV (Kotlin CSV 1.10.0)
+- **Data Export**: CSV (Kotlin CSV 1.11.0)
 - **Testing**: Kotlin Test, MockK 1.14
 
 ### Supported Platforms
