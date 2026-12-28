@@ -95,9 +95,11 @@ content:
     config:
       datatype: email
 
-  - type: text
+  - type: data
     required: false
     title: "What is your age?"
+    config:
+      datatype: age
 
   - type: choice
     required: false

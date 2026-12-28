@@ -20,8 +20,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,35 +29,22 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.toMutableStateList
-import androidx.compose.runtime.toMutableStateMap
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.decodeToImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -67,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zinkel.survey.config.*
 import com.zinkel.survey.data.DateTimePick
+import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import surveytool.composeapp.generated.resources.*
@@ -138,9 +124,24 @@ fun DataElement(question: DataQuestion, onValueChange: (String) -> Unit, savedVa
             TitleRow(question.title, question.required, false, null)
 
             Row {
-                var txt by remember(question.id) { mutableStateOf(savedValue) }
-                TextFieldWithoutPadding(
-                    value = txt,
+                val textState = key(question.id) {
+                    rememberTextFieldState(savedValue)
+                }
+
+                LaunchedEffect(textState) {
+                    snapshotFlow { textState.text }.drop(1).collect { onValueChange(it.toString()) }
+                }
+
+                TextField(
+                    state = textState,
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    inputTransformation = if (question.dataType == DataQuestionType.AGE) {
+                        InputTransformation {
+                            if (asCharSequence().any { !it.isDigit() }) {
+                                revertAllChanges()
+                            }
+                        }
+                    } else null,
                     label = when (question.dataType) {
                         DataQuestionType.NAME     -> @Composable { -> Text(stringResource(Res.string.data_element_label_name)) }
                         DataQuestionType.PHONE    -> @Composable { -> Text(stringResource(Res.string.data_element_label_phone)) }
@@ -150,18 +151,14 @@ fun DataElement(question: DataQuestion, onValueChange: (String) -> Unit, savedVa
                         else                      -> null
                     },
                     trailingIcon = {
-                        if (txt.isNotEmpty()) {
-                            IconButton(onClick = { txt = ""; onValueChange("") }) {
+                        if (textState.text.isNotEmpty()) {
+                            IconButton(onClick = { textState.clearText() }) {
                                 Icon(painterResource(Res.drawable.clear), null)
                             }
                         }
                     },
-                    onValueChange = {
-                        if (question.dataType == DataQuestionType.AGE && it.any { char -> !char.isDigit() }) return@TextFieldWithoutPadding
-                        txt = it
-                        onValueChange(it)
-                    },
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp, start = 8.dp, end = 8.dp),
                 )
                 Spacer(modifier = Modifier.weight(0.5f))
             }
@@ -432,7 +429,7 @@ fun RatingElement(question: RatingQuestion, onValueChange: (Int) -> Unit, savedV
 
 @Composable
 fun rememberColorList(colorGradient: RatingColorGradient, level: Int) = remember(colorGradient, level) {
-    val (start, end) = when (colorGradient) {
+    val [start, end] = when (colorGradient) {
         RatingColorGradient.RED2GREEN -> Color.Red to Color(0xFF00B200)
         else                          -> throw IllegalArgumentException()
     }
@@ -460,7 +457,6 @@ fun SliderElementPreview() {
  * @param savedValues Optional saved slider values.
  * @param inputError Optional error text to display above the card.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SliderElement(
     question: SliderQuestion,
@@ -557,21 +553,29 @@ fun TextElement(question: TextQuestion, showQuestionScores: Boolean, onValueChan
             TitleRow(question.title, question.required, showQuestionScores, question.score)
 
             Row {
-                var txt by remember(question.id) { mutableStateOf(savedValue) }
-                TextFieldWithoutPadding(
-                    value = txt,
-                    onValueChange = { txt = it; onValueChange(it) },
+                val textState = key(question.id) {
+                    rememberTextFieldState(savedValue)
+                }
+
+                LaunchedEffect(textState) {
+                    snapshotFlow { textState.text }.drop(1).collect { onValueChange(it.toString()) }
+                }
+
+                TextField(
+                    state = textState,
+                    lineLimits = if (question.multiline) TextFieldLineLimits.MultiLine(
+                        minHeightInLines = 3,
+                        maxHeightInLines = 6
+                    ) else TextFieldLineLimits.SingleLine,
                     trailingIcon = {
-                        if (txt.isNotEmpty()) {
-                            IconButton(onClick = { txt = ""; onValueChange("") }) {
+                        if (textState.text.isNotEmpty()) {
+                            IconButton(onClick = { textState.clearText() }) {
                                 Icon(painterResource(Res.drawable.clear), null)
                             }
                         }
                     },
-                    singleLine = !question.multiline,
-                    minLines = if (question.multiline) 3 else 1,
-                    maxLines = 6,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp, start = 8.dp, end = 8.dp),
                 )
                 Spacer(modifier = Modifier.weight(0.5f))
             }
@@ -596,7 +600,6 @@ fun DateTimeElementPreview() {
  * @param savedValue Optional initial value.
  * @param inputError Optional error text to display above the card.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DateTimeElement(
     question: DateTimeQuestion,
@@ -725,99 +728,5 @@ private fun TitleRow(title: String, required: Boolean, showQuestionScores: Boole
                 modifier = Modifier.padding(start = 8.dp).alpha(0.5f),
             )
         }
-    }
-}
-
-/**
- * TextField variant with adjustable content padding.
- *
- * Based on Material3 TextField but exposes [contentPadding] as a parameter (default 8.dp on all sides).
- * All other behavior mirrors the standard composable.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TextFieldWithoutPadding(
-    value: String,
-    onValueChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    readOnly: Boolean = false,
-    textStyle: TextStyle = LocalTextStyle.current,
-    label: @Composable (() -> Unit)? = null,
-    placeholder: @Composable (() -> Unit)? = null,
-    leadingIcon: @Composable (() -> Unit)? = null,
-    trailingIcon: @Composable (() -> Unit)? = null,
-    prefix: @Composable (() -> Unit)? = null,
-    suffix: @Composable (() -> Unit)? = null,
-    supportingText: @Composable (() -> Unit)? = null,
-    isError: Boolean = false,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
-    singleLine: Boolean = false,
-    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
-    minLines: Int = 1,
-    interactionSource: MutableInteractionSource? = null,
-    shape: Shape = TextFieldDefaults.shape,
-    colors: TextFieldColors = TextFieldDefaults.colors(),
-    contentPadding: PaddingValues = PaddingValues(
-        top = 8.dp, bottom = 8.dp, start = 8.dp, end = 8.dp
-    ),
-) {
-    @Suppress("NAME_SHADOWING")
-    val interactionSource = interactionSource ?: remember { MutableInteractionSource() }
-    // If color is not provided via the text style, use content color as a default
-    val textColor =
-        textStyle.color.takeOrElse {
-            val focused = interactionSource.collectIsFocusedAsState().value
-            when {
-                !enabled -> colors.disabledTextColor
-                isError  -> colors.errorTextColor
-                focused  -> colors.focusedTextColor
-                else     -> colors.unfocusedTextColor
-            }
-        }
-    val mergedTextStyle = textStyle.merge(TextStyle(color = textColor))
-
-    CompositionLocalProvider(LocalTextSelectionColors provides colors.textSelectionColors) {
-        BasicTextField(
-            value = value,
-            modifier = modifier,
-            onValueChange = onValueChange,
-            enabled = enabled,
-            readOnly = readOnly,
-            textStyle = mergedTextStyle,
-            cursorBrush = SolidColor(if (isError) colors.errorCursorColor else colors.cursorColor),
-            visualTransformation = visualTransformation,
-            keyboardOptions = keyboardOptions,
-            keyboardActions = keyboardActions,
-            interactionSource = interactionSource,
-            singleLine = singleLine,
-            maxLines = maxLines,
-            minLines = minLines,
-            decorationBox =
-                @Composable { innerTextField ->
-                    // places leading icon, text field with label and placeholder, trailing icon
-                    TextFieldDefaults.DecorationBox(
-                        value = value,
-                        visualTransformation = visualTransformation,
-                        innerTextField = innerTextField,
-                        placeholder = placeholder,
-                        label = label,
-                        leadingIcon = leadingIcon,
-                        trailingIcon = trailingIcon,
-                        prefix = prefix,
-                        suffix = suffix,
-                        supportingText = supportingText,
-                        shape = shape,
-                        singleLine = singleLine,
-                        enabled = enabled,
-                        isError = isError,
-                        interactionSource = interactionSource,
-                        colors = colors,
-                        contentPadding = contentPadding
-                    )
-                }
-        )
     }
 }
