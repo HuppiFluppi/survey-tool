@@ -342,7 +342,7 @@ Add `conditional_key` to the `config` of a choice question. This registers the q
 
 #### Step 2: Reference the key on a page or question
 
-Add a `conditional` block with `key` (matching the `conditional_key`) and `value` (a list of choices that make this element visible).
+Add a `conditional` block with `key` (matching the `conditional_key`) and `values` (a list of choices that make this element visible).
 
 **Conditional page:**
 ```yaml
@@ -350,7 +350,7 @@ Add a `conditional` block with `key` (matching the `conditional_key`) and `value
 title: "Kotlin Follow-up"
 conditional:
   key: favLang
-  value:
+  values:
     - "Kotlin"
 content:
   - type: text
@@ -363,7 +363,7 @@ content:
   required: true
   conditional:
     key: favLang
-    value:
+    values:
       - "Other"
   title: "Please specify which language"
 ```

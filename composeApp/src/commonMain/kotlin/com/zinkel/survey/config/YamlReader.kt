@@ -74,7 +74,7 @@ class YamlReader : SurveyConfigReader {
 
         private fun mapConditional(conditionalSettings: Map<String, Any>): ConditionalSettings {
             val key = conditionalSettings["key"] as? String ?: throw IllegalArgumentException("Survey file malformed (conditional key)")
-            val values = conditionalSettings["value"] as? List<String> ?: throw IllegalArgumentException("Survey file malformed (conditional value)")
+            val values = conditionalSettings["values"] as? List<String> ?: throw IllegalArgumentException("Survey file malformed (conditional value)")
             if (values.isEmpty()) throw IllegalArgumentException("Survey file malformed (conditional value list empty)")
 
             return ConditionalSettings(key = key, values = values)
