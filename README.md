@@ -36,9 +36,9 @@ And maybe help others who come across this repo, having the same need I had year
 - Currently supports Desktop
 
 ## Tech stack
-- Kotlin: 2.4 / JVM 25
-- Build system: Gradle 9.5 (Kotlin DSL)
-- UI: Jetpack Compose (Android) or Compose Multiplatform 1.11
+- Kotlin: 2.5 / JVM 25
+- Build system: Gradle 9.9 (Kotlin DSL)
+- UI: Jetpack Compose (Android) or Compose Multiplatform 1.13
 
 ## Quick Start
 

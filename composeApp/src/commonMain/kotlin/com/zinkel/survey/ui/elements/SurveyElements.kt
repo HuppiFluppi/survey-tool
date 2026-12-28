@@ -406,7 +406,7 @@ fun RatingElement(question: RatingQuestion, onValueChange: (Int) -> Unit, savedV
                     }
                 }
             } else {
-                val (filledIcon, unfilledIcon) = when (question.symbol) {
+                val [filledIcon, unfilledIcon] = when (question.symbol) {
                     RatingSymbol.STAR   -> painterResource(Res.drawable.star_filled) to painterResource(Res.drawable.star_unfilled)
                     RatingSymbol.HEART  -> painterResource(Res.drawable.heart_filled) to painterResource(Res.drawable.heart_unfilled)
                     RatingSymbol.LIKE   -> painterResource(Res.drawable.thumb_filled) to painterResource(Res.drawable.thumb_unfilled)
@@ -491,10 +491,12 @@ fun SliderElement(
             }
 
             if (!question.range) { // simple slider
-                val sliderState = rememberSliderState(value = savedValues?.first ?: question.start, valueRange = questionValueRange, steps = question.steps)
-                sliderState.onValueChangeFinished = { onValueChange(Pair(sliderState.value, null)) }
+                val sliderState = rememberSliderState(value = savedValues?.first ?: question.start, trackRange = questionValueRange, steps = question.steps)
 
-                Slider(state = sliderState)
+                Slider(
+                    state = sliderState,
+                    onValueChange = { sliderState.value = it },
+                    onValueChangeFinished = { onValueChange(Pair(sliderState.value, null)) })
 
                 val txtValue = buildString {
                     if (question.showDecimals) append(sliderState.value) else append(sliderState.value.toInt())
@@ -503,18 +505,20 @@ fun SliderElement(
                 Text(text = txtValue, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
             } else { // range slider
                 val sliderState = rememberRangeSliderState(
-                    activeRangeStart = savedValues?.first ?: question.start,
-                    activeRangeEnd = savedValues?.second ?: question.end,
+                    startValue = savedValues?.first ?: question.start,
+                    endValue = savedValues?.second ?: question.end,
                     steps = question.steps,
-                    valueRange = questionValueRange,
+                    trackRange = questionValueRange,
                 )
-                sliderState.onValueChangeFinished = { onValueChange(Pair(sliderState.activeRangeStart, sliderState.activeRangeEnd)) }
 
-                RangeSlider(state = sliderState)
+                RangeSlider(
+                    state = sliderState,
+                    onValueChange = { sliderState.startValue = it.start; sliderState.endValue = it.endInclusive },
+                    onValueChangeFinished = { onValueChange(Pair(sliderState.startValue, sliderState.endValue)) })
                 Row(modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    val txtStartValue = if (question.showDecimals) sliderState.activeRangeStart.toString() else sliderState.activeRangeStart.toInt().toString()
+                    val txtStartValue = if (question.showDecimals) sliderState.startValue.toString() else sliderState.startValue.toInt().toString()
                     val txtEndValue = buildString {
-                        if (question.showDecimals) append(sliderState.activeRangeEnd) else append(sliderState.activeRangeEnd.toInt())
+                        if (question.showDecimals) append(sliderState.endValue) else append(sliderState.endValue.toInt())
                         if (!question.unit.isNullOrBlank()) append(" ${question.unit}")
                     }
 

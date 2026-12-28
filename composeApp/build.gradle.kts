@@ -7,11 +7,10 @@ plugins {
 //    alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
-    alias(libs.plugins.composeHotReload)
 }
 
 kotlin {
-//    androidTarget {
+//    android {
 //        compilerOptions {
 //            jvmTarget.set(JvmTarget.JVM_11)
 //        }
@@ -85,6 +84,7 @@ kotlin {
 //}
 
 tasks.register("fillAppInfoXml") {
+    description = "Fills the app version and build information (automatic)"
     val version = version
     val appInfoFile = file("src/commonMain/composeResources/values/appinfo.xml")
 
