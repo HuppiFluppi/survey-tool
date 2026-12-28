@@ -46,7 +46,6 @@ kotlin {
             implementation(libs.compose.uiTest)
         }
         jvmMain.dependencies {
-            implementation(compose.desktop.currentOs)
             implementation(libs.kotlinx.coroutinesSwing)
         }
     }

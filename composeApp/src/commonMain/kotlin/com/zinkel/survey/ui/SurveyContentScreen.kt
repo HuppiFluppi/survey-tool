@@ -11,10 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.Divider
-import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -107,12 +107,13 @@ fun SurveyContentScreen(surveyModel: SurveyModel) {
                 text = headerText, fontWeight = FontWeight.Bold, modifier = Modifier.padding(8.dp)
             )
 
-            Divider()
+            HorizontalDivider()
+
             if (surveyContentUiState.totalPages > 1) {
                 val animatedProgress by animateFloatAsState(targetValue = (surveyContentUiState.currentPage - 1).toFloat() / surveyContentUiState.totalPages.toFloat())
                 LinearProgressIndicator(
-                    progress = animatedProgress,
-                    backgroundColor = MaterialTheme.colorScheme.background.copy(alpha = 0.2f),
+                    progress = { animatedProgress },
+                    trackColor = MaterialTheme.colorScheme.background.copy(alpha = 0.2f),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -185,7 +186,7 @@ fun SurveyContentScreen(surveyModel: SurveyModel) {
                 }
             }
 
-            Divider(thickness = 2.dp)
+            HorizontalDivider(thickness = 2.dp)
 
             Row(modifier = Modifier.fillMaxWidth()) {
                 Button(onClick = surveyModel::cancelSurvey, modifier = Modifier.padding(8.dp, 4.dp)) {

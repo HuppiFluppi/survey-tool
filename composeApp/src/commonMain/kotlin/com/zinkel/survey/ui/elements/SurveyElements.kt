@@ -330,7 +330,7 @@ fun LikertElement(
                 }
             }
             question.statements.forEach { statement ->
-                val (selectedOption, onOptionSelected) = remember(question.id) { mutableStateOf(savedValues[statement.title]) }
+                val [selectedOption, onOptionSelected] = remember(question.id) { mutableStateOf(savedValues[statement.title]) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(text = statement.title, modifier = Modifier.weight(1f))
                     question.choices.forEach { choice ->
